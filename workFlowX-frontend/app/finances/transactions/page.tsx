@@ -252,7 +252,7 @@ export default function TransactionsPage() {
             <div className="metric-card">
               <span>INCOME</span>
               <strong>
-                $
+                ₹
                 {(summary?.totalIncome || 0).toLocaleString('en-US', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -263,7 +263,7 @@ export default function TransactionsPage() {
             <div className="metric-card">
               <span>EXPENSES</span>
               <strong>
-                $
+                ₹
                 {(summary?.totalExpense || 0).toLocaleString('en-US', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -274,7 +274,7 @@ export default function TransactionsPage() {
             <div className="metric-card metric-card-accent">
               <span>NET</span>
               <strong style={{ color: (summary?.netBalance || 0) < 0 ? '#c2410c' : undefined }}>
-                $
+                ₹
                 {(summary?.netBalance || 0).toLocaleString('en-US', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -451,7 +451,7 @@ export default function TransactionsPage() {
                               color: tx.type === 'income' ? '#16a34a' : '#202321',
                             }}
                           >
-                            {tx.type === 'income' ? '+' : '-'}${tx.amount.toFixed(2)}
+                            {tx.type === 'income' ? '+' : '-'}₹{tx.amount.toFixed(2)}
                           </strong>
                         </td>
                         <td style={{ textAlign: 'right' }}>

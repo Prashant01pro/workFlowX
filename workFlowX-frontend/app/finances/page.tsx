@@ -216,7 +216,7 @@ export default function FinancesPage() {
                 <div className="metric-card">
                   <span>TOTAL INCOME</span>
                   <strong>
-                    $
+                    ₹
                     {(summary?.totalIncome || 0).toLocaleString('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -227,7 +227,7 @@ export default function FinancesPage() {
                 <div className="metric-card">
                   <span>TOTAL EXPENSES</span>
                   <strong>
-                    $
+                    ₹
                     {(summary?.totalExpense || 0).toLocaleString('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -238,7 +238,7 @@ export default function FinancesPage() {
                 <div className="metric-card metric-card-accent">
                   <span>NET BALANCE</span>
                   <strong style={{ color: (summary?.netBalance || 0) < 0 ? '#c2410c' : undefined }}>
-                    $
+                    ₹
                     {(summary?.netBalance || 0).toLocaleString('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -268,8 +268,8 @@ export default function FinancesPage() {
                   {hasActivity ? (
                     <div style={{ padding: '24px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '11px' }}>
-                        <span>Income (${(summary?.totalIncome || 0).toFixed(2)})</span>
-                        <span>Expenses (${(summary?.totalExpense || 0).toFixed(2)})</span>
+                        <span>Income (₹{(summary?.totalIncome || 0).toFixed(2)})</span>
+                        <span>Expenses (₹{(summary?.totalExpense || 0).toFixed(2)})</span>
                       </div>
                       <div
                         style={{
@@ -363,7 +363,7 @@ export default function FinancesPage() {
                               </small>
                             </div>
                             <strong style={{ color: 'var(--accent)', fontSize: '12px' }}>
-                              ${cat.totalSpent.toFixed(2)}
+                              ₹{cat.totalSpent.toFixed(2)}
                             </strong>
                           </div>
                         )
@@ -434,7 +434,7 @@ export default function FinancesPage() {
                               color: tx.type === 'income' ? '#16a34a' : '#c2410c',
                             }}
                           >
-                            {tx.type === 'income' ? '+' : '-'}${tx.amount.toFixed(2)}
+                            {tx.type === 'income' ? '+' : '-'}₹{tx.amount.toFixed(2)}
                           </strong>
                         </div>
                       </div>
