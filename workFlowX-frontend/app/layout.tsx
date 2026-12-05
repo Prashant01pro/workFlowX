@@ -4,8 +4,8 @@ import { Providers } from '@/components/providers'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'WorkFlowX — Bring your work into focus',
-  description: 'Projects, tasks, notes, and personal finances in one considered workspace.',
+  title: 'WorkFlowX',
+  description: 'Projects, tasks, notes, and personal finances in one considered productive workspace.',
   icons: {
     icon: [
       {
