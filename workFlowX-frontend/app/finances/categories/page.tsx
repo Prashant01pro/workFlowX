@@ -193,7 +193,7 @@ export default function CategoriesPage() {
             <div className="metric-card">
               <span>TOTAL EXPENSES</span>
               <strong>
-                $
+                ₹
                 {totalExpense.toLocaleString('en-US', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -207,7 +207,7 @@ export default function CategoriesPage() {
                 {categories[0]?._id || '—'}
               </strong>
               <small>
-                {categories[0] ? `$${categories[0].totalSpent.toFixed(2)} spent` : 'No expenses recorded'}
+                {categories[0] ? `₹${categories[0].totalSpent.toFixed(2)} spent` : 'No expenses recorded'}
               </small>
             </div>
           </div>
@@ -278,7 +278,7 @@ export default function CategoriesPage() {
                           </td>
                           <td>
                             <strong style={{ color: 'var(--accent)' }}>
-                              ${cat.totalSpent.toFixed(2)}
+                              ₹{cat.totalSpent.toFixed(2)}
                             </strong>
                           </td>
                           <td>

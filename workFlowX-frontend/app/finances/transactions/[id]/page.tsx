@@ -135,7 +135,7 @@ export default function TransactionDetailsPage() {
                     {transaction.date && ` · ${new Date(transaction.date).toLocaleDateString()}`}
                   </p>
                   <h2>
-                    {transaction.type === 'income' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                    {transaction.type === 'income' ? '+' : '-'}₹{transaction.amount.toFixed(2)}
                   </h2>
                   <p className="detail-lede">
                     Category: <strong style={{ textTransform: 'capitalize' }}>{transaction.category}</strong>
@@ -240,7 +240,7 @@ export default function TransactionDetailsPage() {
                 <div className="confirm-panel" role="alertdialog" aria-label="Delete transaction confirmation">
                   <strong>Delete this transaction?</strong>
                   <p>
-                    Are you sure you want to delete this {transaction.type} transaction of ${transaction.amount.toFixed(2)}? This action cannot be undone.
+                    Are you sure you want to delete this {transaction.type} transaction of ₹{transaction.amount.toFixed(2)}? This action cannot be undone.
                   </p>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button

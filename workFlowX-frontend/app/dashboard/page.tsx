@@ -349,7 +349,7 @@ export default function DashboardPage() {
                   <span>MONTHLY BALANCE</span>
                   <strong>
                     {stats
-                      ? `$${stats.finances.netBalance.toLocaleString('en-US', {
+                      ? `₹${stats.finances.netBalance.toLocaleString('en-US', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}`
@@ -357,7 +357,7 @@ export default function DashboardPage() {
                   </strong>
                   <small>
                     {stats && (stats.finances.totalIncome > 0 || stats.finances.totalExpense > 0)
-                      ? `In: $${stats.finances.totalIncome.toFixed(0)} · Out: $${stats.finances.totalExpense.toFixed(0)}`
+                      ? `In: ₹${stats.finances.totalIncome.toFixed(0)} · Out: ₹${stats.finances.totalExpense.toFixed(0)}`
                       : 'No transactions yet'}
                   </small>
                 </Link>
@@ -589,7 +589,7 @@ export default function DashboardPage() {
                   <div className="finance-placeholder">
                     <span>Total income</span>
                     <strong>
-                      $
+                      ₹
                       {(stats?.finances.totalIncome || 0).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -599,7 +599,7 @@ export default function DashboardPage() {
                   <div className="finance-placeholder">
                     <span>Total expenses</span>
                     <strong>
-                      $
+                      ₹
                       {(stats?.finances.totalExpense || 0).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -609,7 +609,7 @@ export default function DashboardPage() {
                   <div className="finance-placeholder finance-net">
                     <span>Net balance</span>
                     <strong>
-                      $
+                      ₹
                       {(stats?.finances.netBalance || 0).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,

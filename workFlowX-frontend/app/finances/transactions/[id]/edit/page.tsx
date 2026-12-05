@@ -206,7 +206,7 @@ export default function EditTransactionPage() {
                         Amount <span className="required">REQUIRED</span>
                       </label>
                       <div className="money-input">
-                        <span>$</span>
+                        <span>₹</span>
                         <input
                           id="edit-amount"
                           type="number"
@@ -319,7 +319,7 @@ export default function EditTransactionPage() {
                 </div>
                 <div className="summary-row">
                   <span>Amount</span>
-                  <strong>{amount ? `$${Number(amount).toFixed(2)}` : '—'}</strong>
+                  <strong>{amount ? `₹${Number(amount).toFixed(2)}` : '—'}</strong>
                 </div>
                 <div className="summary-row">
                   <span>Category</span>
