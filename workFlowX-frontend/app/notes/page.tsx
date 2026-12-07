@@ -15,12 +15,14 @@ import {
   LoaderCircle,
   AlertCircle,
   ArrowUpRight,
+  Menu,
+  X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { SignOutButton } from '@/components/signout-button'
 import { useAuth } from '@/lib/auth-context'
 import { notesApi } from '@/lib/api/notes'
-import type { NoteEntity } from '@/lib/types'
+import type { NoteEntity, PaginationMeta } from '@/lib/types'
 import { ApiError } from '@/lib/api-client'
 
 const navItems = [
@@ -34,12 +36,16 @@ const navItems = [
 export default function NotesPage() {
   const { user } = useAuth()
   const [notes, setNotes] = useState<NoteEntity[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [pinnedTotal, setPinnedTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState<'all' | 'pinned' | 'archived'>('all')
   const [togglingPinId, setTogglingPinId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const name = user?.name || 'Alex Morgan'
   const initials = name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'AM'
@@ -48,8 +54,13 @@ export default function NotesPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await notesApi.getAll()
+      const [res, pinnedRes] = await Promise.all([
+        notesApi.getAll({ page, limit: 10 }),
+        notesApi.getAll({ isPinned: true, limit: 1 }),
+      ])
       setNotes(res.notes || [])
+      setPagination(res.pagination || null)
+      setPinnedTotal(pinnedRes.pagination?.totalNotes ?? 0)
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -61,7 +72,7 @@ export default function NotesPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     fetchNotes()
@@ -74,6 +85,7 @@ export default function NotesPage() {
     try {
       const res = await notesApi.update(note._id, { isPinned: !note.isPinned })
       setNotes((prev) => prev.map((n) => (n._id === note._id ? res.data.note : n)))
+      setPinnedTotal((prev) => (note.isPinned ? Math.max(0, prev - 1) : prev + 1))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to update note pin.')
     } finally {
@@ -88,7 +100,7 @@ export default function NotesPage() {
     setDeletingId(id)
     try {
       await notesApi.delete(id)
-      setNotes((prev) => prev.filter((n) => n._id !== id))
+      await fetchNotes()
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete note.')
     } finally {
@@ -116,9 +128,12 @@ export default function NotesPage() {
 
   return (
     <div className="app-shell">
-      <aside className="app-sidebar notes-sidebar">
+      <aside className={`app-sidebar notes-sidebar ${menuOpen ? 'app-sidebar-open' : ''}`}>
         <div className="app-sidebar-top">
           <Link href="/" className="app-wordmark">WorkFlow<span>X</span></Link>
+          <button type="button" className="app-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
+            <X size={18} />
+          </button>
         </div>
         <div className="app-workspace">
           <span className="app-avatar">{initials}</span>
@@ -134,6 +149,7 @@ export default function NotesPage() {
               key={href}
               href={href}
               className={label === 'Notes' ? 'active' : ''}
+              onClick={() => setMenuOpen(false)}
             >
               <Icon size={16} strokeWidth={1.7} />
               {label}
@@ -142,17 +158,31 @@ export default function NotesPage() {
         </nav>
         <p className="app-nav-label app-nav-label-personal">Personal</p>
         <nav className="app-nav" aria-label="Personal navigation">
-          <Link href="/settings/profile">Settings</Link>
-          <Link href="/settings/security">Security</Link>
+          <Link href="/settings/profile" onClick={() => setMenuOpen(false)}>Settings</Link>
+          <Link href="/settings/security" onClick={() => setMenuOpen(false)}>Security</Link>
         </nav>
         <div className="app-sidebar-bottom">
-          <SignOutButton />
+          <SignOutButton onClick={() => setMenuOpen(false)} />
           <span>PRIVATE BY DESIGN.</span>
         </div>
       </aside>
+      <button
+        type="button"
+        className={`app-overlay ${menuOpen ? 'visible' : ''}`}
+        onClick={() => setMenuOpen(false)}
+        aria-label="Close navigation"
+      />
 
       <main className="app-main">
         <header className="app-header">
+          <button
+            type="button"
+            className="app-menu-toggle"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu size={20} />
+          </button>
           <div>
             <p className="app-eyebrow">WORKSPACE / NOTES</p>
             <h1>Notes</h1>
@@ -194,7 +224,7 @@ export default function NotesPage() {
                 aria-selected={activeTab === 'all'}
                 onClick={() => setActiveTab('all')}
               >
-                All notes ({notes.length})
+                All notes ({pagination?.totalNotes ?? notes.length})
               </button>
               <button
                 className={activeTab === 'pinned' ? 'selected' : ''}
@@ -203,7 +233,7 @@ export default function NotesPage() {
                 aria-selected={activeTab === 'pinned'}
                 onClick={() => setActiveTab('pinned')}
               >
-                Pinned ({notes.filter((n) => n.isPinned).length})
+                Pinned ({pinnedTotal})
               </button>
               <button
                 className={activeTab === 'archived' ? 'selected' : ''}
@@ -359,9 +389,12 @@ export default function NotesPage() {
                       }}
                     >
                       <span>
-                        {new Date(note.updatedAt || note.createdAt).toLocaleDateString('en-US', {
+                        Created:{' '}
+                        {new Date(note.createdAt).toLocaleString('en-US', {
                           month: 'short',
                           day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
                         })}
                       </span>
                       <Link href={`/notes/${note._id}`}>
@@ -392,6 +425,44 @@ export default function NotesPage() {
                       Create note
                     </Link>
                   )}
+                </div>
+              </div>
+            )}
+
+            {pagination && pagination.totalPages > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '16px 20px',
+                  borderTop: '1px solid #d0cfc8',
+                  fontSize: '11px',
+                  color: '#777b74',
+                }}
+              >
+                <span>
+                  Showing page {pagination.currentPage} of {pagination.totalPages} ({pagination.totalNotes} total)
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={!pagination.hasPrevPage}
+                    className="app-secondary-action"
+                    style={{ padding: '5px 10px', fontSize: '10px' }}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={!pagination.hasNextPage}
+                    className="app-secondary-action"
+                    style={{ padding: '5px 10px', fontSize: '10px' }}
+                  >
+                    Next
+                  </button>
                 </div>
               </div>
             )}

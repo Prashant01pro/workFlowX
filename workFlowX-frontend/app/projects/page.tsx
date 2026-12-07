@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { FolderKanban, Plus, Search, ArrowUpRight, SlidersHorizontal, LoaderCircle, AlertCircle, Trash2 } from 'lucide-react'
+import { FolderKanban, Plus, Search, ArrowUpRight, SlidersHorizontal, LoaderCircle, AlertCircle, Trash2, Menu, X } from 'lucide-react'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { SignOutButton } from '@/components/signout-button'
 import { useAuth } from '@/lib/auth-context'
 import { projectsApi } from '@/lib/api/projects'
-import type { ProjectEntity } from '@/lib/types'
+import type { ProjectEntity, PaginationMeta } from '@/lib/types'
 import { ApiError } from '@/lib/api-client'
 
 const statuses = ['All projects', 'Active', 'Paused', 'Completed', 'Archived']
@@ -14,11 +14,14 @@ const statuses = ['All projects', 'Active', 'Paused', 'Completed', 'Archived']
 export default function ProjectsPage() {
   const { user } = useAuth()
   const [projects, setProjects] = useState<ProjectEntity[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All projects')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const name = user?.name || 'Alex Morgan'
   const initials = name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'AM'
@@ -27,8 +30,9 @@ export default function ProjectsPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await projectsApi.getAll()
+      const res = await projectsApi.getAll({ page, limit: 10 })
       setProjects(res.projects || [])
+      setPagination(res.pagination || null)
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -40,7 +44,7 @@ export default function ProjectsPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     fetchProjects()
@@ -53,7 +57,7 @@ export default function ProjectsPage() {
     setDeletingId(id)
     try {
       await projectsApi.delete(id)
-      setProjects((prev) => prev.filter((p) => p._id !== id))
+      await fetchProjects()
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete project.')
     } finally {
@@ -80,18 +84,21 @@ export default function ProjectsPage() {
 
   const counts = useMemo(() => {
     return {
-      total: projects.length,
+      total: pagination?.totalProjects ?? projects.length,
       Active: projects.filter((p) => p.status.toLowerCase() === 'active').length,
       Paused: projects.filter((p) => p.status.toLowerCase() === 'paused').length,
       Completed: projects.filter((p) => p.status.toLowerCase() === 'completed').length,
     }
-  }, [projects])
+  }, [projects, pagination])
 
   return (
     <div className="app-shell">
-      <aside className="app-sidebar">
+      <aside className={`app-sidebar ${menuOpen ? 'app-sidebar-open' : ''}`}>
         <div className="app-sidebar-top">
           <Link href="/" className="app-wordmark">WorkFlow<span>X</span></Link>
+          <button type="button" className="app-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
+            <X size={18} />
+          </button>
         </div>
         <div className="app-workspace">
           <span className="app-avatar">{initials}</span>
@@ -113,6 +120,7 @@ export default function ProjectsPage() {
               key={href}
               href={href}
               className={label === 'Projects' ? 'active' : ''}
+              onClick={() => setMenuOpen(false)}
             >
               <FolderKanban size={16} />
               {label}
@@ -121,17 +129,31 @@ export default function ProjectsPage() {
         </nav>
         <p className="app-nav-label app-nav-label-personal">Personal</p>
         <nav className="app-nav">
-          <Link href="/settings/profile">Settings</Link>
-          <Link href="/settings/security">Security</Link>
+          <Link href="/settings/profile" onClick={() => setMenuOpen(false)}>Settings</Link>
+          <Link href="/settings/security" onClick={() => setMenuOpen(false)}>Security</Link>
         </nav>
         <div className="app-sidebar-bottom">
-          <SignOutButton />
+          <SignOutButton onClick={() => setMenuOpen(false)} />
           <span>PRIVATE BY DESIGN.</span>
         </div>
       </aside>
+      <button
+        type="button"
+        className={`app-overlay ${menuOpen ? 'visible' : ''}`}
+        onClick={() => setMenuOpen(false)}
+        aria-label="Close navigation"
+      />
 
       <main className="app-main">
         <header className="app-header">
+          <button
+            type="button"
+            className="app-menu-toggle"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu size={20} />
+          </button>
           <div>
             <p className="app-eyebrow">WORKSPACE / PROJECTS</p>
             <h1>Projects</h1>
@@ -216,7 +238,8 @@ export default function ProjectsPage() {
               </button>
             </div>
           ) : filtered.length ? (
-            <section className="project-list" aria-label="Projects">
+            <>
+              <section className="project-list" aria-label="Projects">
               {filtered.map((project) => {
                 const stack = [
                   ...(project.techStack || []),
@@ -238,6 +261,15 @@ export default function ProjectsPage() {
                       </div>
                     </div>
                     <div className="project-row-meta">
+                      <span>
+                        CREATED<br />
+                        <strong>
+                          {new Date(project.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </strong>
+                      </span>
                       <span>
                         DEADLINE<br />
                         <strong>
@@ -271,7 +303,47 @@ export default function ProjectsPage() {
                   </article>
                 )
               })}
-            </section>
+              </section>
+
+              {pagination && pagination.totalPages > 1 && (
+                <div
+                  className="app-section"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '14px 20px',
+                    marginTop: '16px',
+                    fontSize: '11px',
+                    color: '#777b74',
+                  }}
+                >
+                  <span>
+                    Showing page {pagination.currentPage} of {pagination.totalPages} ({pagination.totalProjects} total)
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={!pagination.hasPrevPage}
+                      className="app-secondary-action"
+                      style={{ padding: '5px 10px', fontSize: '10px' }}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPage((p) => p + 1)}
+                      disabled={!pagination.hasNextPage}
+                      className="app-secondary-action"
+                      style={{ padding: '5px 10px', fontSize: '10px' }}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="app-section project-empty">
               <span className="empty-rule" />

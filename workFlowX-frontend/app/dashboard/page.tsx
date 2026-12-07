@@ -379,12 +379,13 @@ export default function DashboardPage() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '14px 0',
+                            gap: '12px',
+                            padding: '14px 20px 14px',
                             borderBottom: '1px solid #d0d1cc',
                             fontSize: '11px',
                           }}
                         >
-                          <div>
+                          <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                             <Link
                               href={`/projects/${proj._id}`}
                               style={{ fontWeight: 700, color: '#202321' }}
@@ -409,6 +410,7 @@ export default function DashboardPage() {
                               fontSize: '9px',
                               border: '1px solid #c7c8c0',
                               padding: '3px 6px',
+                              flexShrink: 0,
                             }}
                           >
                             {proj.status}
@@ -441,12 +443,13 @@ export default function DashboardPage() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '12px 0',
+                            gap: '12px',
+                            padding: '14px 20px 14px',
                             borderBottom: '1px solid #d0d1cc',
                             fontSize: '11px',
                           }}
                         >
-                          <div>
+                          <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                             <Link
                               href={`/tasks/${t._id}`}
                               style={{ fontWeight: 600, color: '#202321' }}
@@ -472,6 +475,7 @@ export default function DashboardPage() {
                               textTransform: 'uppercase',
                               color: t.priority === 'high' ? 'var(--accent)' : '#777b74',
                               fontWeight: t.priority === 'high' ? 700 : 400,
+                              flexShrink: 0,
                             }}
                           >
                             {t.priority}
@@ -505,12 +509,13 @@ export default function DashboardPage() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '12px 0',
+                            gap: '12px',
+                            padding: '14px 20px 14px',
                             borderBottom: '1px solid #d0d1cc',
                             fontSize: '11px',
                           }}
                         >
-                          <div>
+                          <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                             <Link
                               href={`/tasks/${t._id}`}
                               style={{ fontWeight: 600, color: '#202321' }}
@@ -518,7 +523,7 @@ export default function DashboardPage() {
                               {t.title}
                             </Link>
                           </div>
-                          <span style={{ fontSize: '10px', color: '#777b74' }}>
+                          <span style={{ fontSize: '10px', color: '#777b74', flexShrink: 0 }}>
                             {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'No date'}
                           </span>
                         </div>
@@ -549,7 +554,7 @@ export default function DashboardPage() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '12px 0',
+                            padding: '14px 20px 14px',
                             borderBottom: '1px solid #d0d1cc',
                             fontSize: '11px',
                           }}

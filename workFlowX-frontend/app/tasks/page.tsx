@@ -16,13 +16,15 @@ import {
   AlertCircle,
   Trash2,
   Calendar,
+  Menu,
+  X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { SignOutButton } from '@/components/signout-button'
 import { useAuth } from '@/lib/auth-context'
 import { tasksApi } from '@/lib/api/tasks'
 import { projectsApi } from '@/lib/api/projects'
-import type { TaskEntity, ProjectEntity } from '@/lib/types'
+import type { TaskEntity, ProjectEntity, PaginationMeta } from '@/lib/types'
 import { ApiError } from '@/lib/api-client'
 
 const navItems = [
@@ -36,6 +38,9 @@ const navItems = [
 export default function TasksPage() {
   const { user } = useAuth()
   const [tasks, setTasks] = useState<TaskEntity[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [statusTotals, setStatusTotals] = useState({ todo: 0, in_progress: 0, completed: 0 })
+  const [page, setPage] = useState(1)
   const [projects, setProjects] = useState<ProjectEntity[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -45,6 +50,7 @@ export default function TasksPage() {
   const [selectedProject, setSelectedProject] = useState('All projects')
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const name = user?.name || 'Alex Morgan'
   const initials = name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'AM'
@@ -53,12 +59,21 @@ export default function TasksPage() {
     setLoading(true)
     setError('')
     try {
-      const [tasksRes, projsRes] = await Promise.all([
-        tasksApi.getAll(),
+      const [tasksRes, projsRes, todoRes, inProgressRes, completedRes] = await Promise.all([
+        tasksApi.getAll({ page, limit: 10 }),
         projectsApi.getAll().catch(() => ({ status: 'success' as const, projects: [], pagination: { totalPages: 0, currentPage: 1, limit: 10 } })),
+        tasksApi.getAll({ status: 'todo', limit: 1 }),
+        tasksApi.getAll({ status: 'in_progress', limit: 1 }),
+        tasksApi.getAll({ status: 'completed', limit: 1 }),
       ])
       setTasks(tasksRes.tasks || [])
+      setPagination(tasksRes.pagination || null)
       setProjects(projsRes.projects || [])
+      setStatusTotals({
+        todo: todoRes.pagination?.totalTasks ?? 0,
+        in_progress: inProgressRes.pagination?.totalTasks ?? 0,
+        completed: completedRes.pagination?.totalTasks ?? 0,
+      })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -70,7 +85,7 @@ export default function TasksPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     fetchTasksAndProjects()
@@ -84,6 +99,11 @@ export default function TasksPage() {
     try {
       const res = await tasksApi.update(task._id, { status: newStatus })
       setTasks((prev) => prev.map((t) => (t._id === task._id ? res.data.task : t)))
+      setStatusTotals((prev) => ({
+        ...prev,
+        [task.status]: Math.max(0, prev[task.status] - 1),
+        [newStatus]: prev[newStatus] + 1,
+      }))
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to update task status.')
     } finally {
@@ -98,7 +118,7 @@ export default function TasksPage() {
     setDeletingId(id)
     try {
       await tasksApi.delete(id)
-      setTasks((prev) => prev.filter((t) => t._id !== id))
+      await fetchTasksAndProjects()
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete task.')
     } finally {
@@ -148,12 +168,12 @@ export default function TasksPage() {
 
   const counts = useMemo(() => {
     return {
-      total: tasks.length,
-      todo: tasks.filter((t) => t.status === 'todo').length,
-      in_progress: tasks.filter((t) => t.status === 'in_progress').length,
-      completed: tasks.filter((t) => t.status === 'completed').length,
+      total: pagination?.totalTasks ?? tasks.length,
+      todo: statusTotals.todo,
+      in_progress: statusTotals.in_progress,
+      completed: statusTotals.completed,
     }
-  }, [tasks])
+  }, [tasks.length, pagination, statusTotals])
 
   const isOverdue = (dueDate?: string, taskStatus?: string) => {
     if (!dueDate || taskStatus === 'completed') return false
@@ -165,9 +185,12 @@ export default function TasksPage() {
 
   return (
     <div className="app-shell">
-      <aside className="app-sidebar tasks-sidebar">
+      <aside className={`app-sidebar tasks-sidebar ${menuOpen ? 'app-sidebar-open' : ''}`}>
         <div className="app-sidebar-top">
           <Link href="/" className="app-wordmark">WorkFlow<span>X</span></Link>
+          <button type="button" className="app-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
+            <X size={18} />
+          </button>
         </div>
         <div className="app-workspace">
           <span className="app-avatar">{initials}</span>
@@ -183,6 +206,7 @@ export default function TasksPage() {
               key={href}
               href={href}
               className={label === 'Tasks' ? 'active' : ''}
+              onClick={() => setMenuOpen(false)}
             >
               <Icon size={16} strokeWidth={1.7} />
               {label}
@@ -191,17 +215,31 @@ export default function TasksPage() {
         </nav>
         <p className="app-nav-label app-nav-label-personal">Personal</p>
         <nav className="app-nav" aria-label="Personal navigation">
-          <Link href="/settings/profile">Settings</Link>
-          <Link href="/settings/security">Security</Link>
+          <Link href="/settings/profile" onClick={() => setMenuOpen(false)}>Settings</Link>
+          <Link href="/settings/security" onClick={() => setMenuOpen(false)}>Security</Link>
         </nav>
         <div className="app-sidebar-bottom">
-          <SignOutButton />
+          <SignOutButton onClick={() => setMenuOpen(false)} />
           <span>PRIVATE BY DESIGN.</span>
         </div>
       </aside>
+      <button
+        type="button"
+        className={`app-overlay ${menuOpen ? 'visible' : ''}`}
+        onClick={() => setMenuOpen(false)}
+        aria-label="Close navigation"
+      />
 
       <main className="app-main">
         <header className="app-header">
+          <button
+            type="button"
+            className="app-menu-toggle"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu size={20} />
+          </button>
           <div>
             <p className="app-eyebrow">WORKSPACE / TASKS</p>
             <h1>Tasks</h1>
@@ -342,14 +380,7 @@ export default function TasksPage() {
                   return (
                     <article
                       key={task._id}
-                      className="task-row"
-                      style={{
-                        padding: '14px 4px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        borderTop: '1px solid #d1d2cd',
-                      }}
+                      className="task-row task-list-row"
                     >
                       <button
                         type="button"
@@ -399,7 +430,25 @@ export default function TasksPage() {
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <div className="task-list-row-meta">
+                        <span
+                          className="task-date"
+                          style={{
+                            color: '#8c918d',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          Created:{' '}
+                          {new Date(task.createdAt).toLocaleString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </span>
+
                         {task.dueDate && (
                           <span
                             className="task-date"
@@ -465,6 +514,44 @@ export default function TasksPage() {
                       Create task
                     </Link>
                   )}
+                </div>
+              </div>
+            )}
+
+            {pagination && pagination.totalPages > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '16px 20px',
+                  borderTop: '1px solid #d0cfc8',
+                  fontSize: '11px',
+                  color: '#777b74',
+                }}
+              >
+                <span>
+                  Showing page {pagination.currentPage} of {pagination.totalPages} ({pagination.totalTasks} total)
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={!pagination.hasPrevPage}
+                    className="app-secondary-action"
+                    style={{ padding: '5px 10px', fontSize: '10px' }}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={!pagination.hasNextPage}
+                    className="app-secondary-action"
+                    style={{ padding: '5px 10px', fontSize: '10px' }}
+                  >
+                    Next
+                  </button>
                 </div>
               </div>
             )}
